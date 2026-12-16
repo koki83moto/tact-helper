@@ -1,0 +1,11 @@
+body { font-size: 13px; }
+header { position: sticky; top: 0; z-index: 1; padding: 8px 12px; }
+h1 { font-size: 15px; }
+h2 { font-size: 14px; }
+main { padding: 10px; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+section { padding: 12px; }
+button { padding: 5px 10px; }
+.scope { display: flex; gap: 6px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.need { border: 1px solid var(--warn); border-radius: 6px; padding: 8px 10px; }
+.need p { margin: 0 0 6px; }
+.log { max-height: 200px; overflow-wrap: anywhere; }

@@ -1,6 +1,7 @@
-import { TACT, getSession, getSites, getFavoriteSiteIds, rawJSON, TactAuthError } from './lib/tact.js';
+import { getSession, getSites, getFavoriteSiteIds, rawJSON, TactAuthError } from './lib/tact.js';
 import { getToken, displayDue } from './lib/calendar.js';
-import { loadRoot, pickRoot, ensurePermission, downloadResources } from './lib/download.js';
+import { LOGIN_URL } from './lib/relogin.js';
+import { loadRoot, pickRoot, ensurePermission, downloadResources, downloadSummary } from './lib/download.js';
 
 const $ = (id) => document.getElementById(id);
 let allSites = [];
@@ -22,7 +23,7 @@ async function checkTact() {
     setPill($('tactState'), `TACT: ${s.userEid || s.userId}`, 'ok');
     return true;
   } catch (e) {
-    setPill($('tactState'), `TACT: <a href="${TACT}/portal" target="_blank">ログインしてください</a>`, 'err');
+    setPill($('tactState'), `TACT: <a href="${LOGIN_URL}" target="_blank">ログインしてください</a>`, 'err');
     return false;
   }
 }
@@ -114,7 +115,7 @@ async function renderSync() {
     const done = t.submitted || !!manualDone[t.key];
     if (done) tr.className = 'done';
     else if (t.due > now && t.due < now + 3 * 864e5) tr.className = 'urgent';
-    const state = t.submitted ? '提出済' : manualDone[t.key] ? '手動で完了' : t.due < now ? '締切超過' : '未提出';
+    const state = t.submitted ? '提出済' : t.unknown ? '確認できず' : manualDone[t.key] ? '手動で完了' : t.due < now ? '締切超過' : '未提出';
     const cells = [fmtDate(displayDue(t.due)), t.siteTitle, (t.kind === 'quiz' ? '[小テスト] ' : '') + t.title, state];
     for (const c of cells) {
       const td = document.createElement('td');
@@ -155,7 +156,9 @@ async function sync(interactive) {
 // ---------- ダウンロード ----------
 async function renderRoot() {
   const h = await loadRoot();
-  $('rootName').textContent = h ? `選択中: ${h.name}` : '未選択';
+  const granted = h && (await h.queryPermission({ mode: 'readwrite' })) === 'granted';
+  $('allowBtn').hidden = !h || granted;
+  $('rootName').textContent = !h ? '未選択' : `選択中: ${h.name}${granted ? '' : '（使用の許可が必要です）'}`;
 }
 
 const log = (msg, cls) => {
@@ -166,18 +169,26 @@ const log = (msg, cls) => {
   $('log').scrollTop = $('log').scrollHeight;
 };
 
-async function runDownload(dryRun) {
+// フォルダの確認で中止したときは false を返す
+async function runDownload(dryRun, auto = false) {
   const root = await loadRoot();
-  if (!root) return alert('先に保存先フォルダを選択してください');
-  if (!(await ensurePermission(root))) return alert('フォルダへの書き込みが許可されませんでした');
+  if (!root) {
+    alert('先に保存先フォルダを選択してください');
+    return false;
+  }
+  if (!(await ensurePermission(root))) {
+    alert('フォルダへの書き込みが許可されませんでした');
+    return false;
+  }
   const sites = await selectedSites();
   if (!sites.length) return alert('対象の講義を選択してください');
   for (const b of ['dryBtn', 'dlBtn', 'pickBtn']) $(b).disabled = true;
   $('log').textContent = '';
   log(`保存先: ${root.name}  ${dryRun ? '（確認のみ）' : ''}`);
   try {
-    const r = await downloadResources(root, sites, { dryRun, log });
-    log(dryRun ? `完了: 不足 ${r.missing} 件 / 既存 ${r.skipped} 件` : `完了: ダウンロード ${r.downloaded} 件 / 既存 ${r.skipped} 件 / 失敗 ${r.failed} 件`, 'head');
+    const r = await downloadResources(root, sites, { dryRun, auto, log });
+    log(downloadSummary(r, dryRun), 'head');
+    chrome.runtime.sendMessage({ type: 'filesResult', sites: r.sites }).catch(() => {});
   } catch (e) {
     log(e instanceof TactAuthError ? 'TACTのログインが切れています。ログインし直してから再実行してください。' : 'エラー: ' + e.message, 'err');
   } finally {
@@ -213,6 +224,8 @@ async function diagnose() {
 // ---------- 初期化 ----------
 $('googleBtn').addEventListener('click', () => checkGoogle(true));
 $('showAll').addEventListener('change', renderSites);
+chrome.storage.local.get('autoRelogin').then(({ autoRelogin = true }) => ($('autoRelogin').checked = autoRelogin));
+$('autoRelogin').addEventListener('change', (e) => chrome.storage.local.set({ autoRelogin: e.target.checked }));
 $('syncBtn').addEventListener('click', () => sync(true));
 $('pickBtn').addEventListener('click', async () => {
   try {
@@ -222,10 +235,27 @@ $('pickBtn').addEventListener('click', async () => {
     if (e.name !== 'AbortError') alert(e.message);
   }
 });
+$('allowBtn').addEventListener('click', async () => {
+  const root = await loadRoot();
+  if (root && !(await ensurePermission(root))) alert('フォルダへの書き込みが許可されませんでした');
+  renderRoot();
+});
 $('dryBtn').addEventListener('click', () => runDownload(true));
 $('dlBtn').addEventListener('click', () => runDownload(false));
 $('diagBtn').addEventListener('click', diagnose);
+chrome.storage.local.get('autoDownload').then(({ autoDownload = false }) => ($('auto').checked = autoDownload));
+$('auto').addEventListener('change', async (e) => {
+  const box = e.target;
+  const on = box.checked;
+  await chrome.storage.local.set({ autoDownload: on });
+  // オンにしたらすぐ一度実行する。フォルダが使えなければオフに戻す
+  if (on && (await runDownload(false, true)) === false) {
+    box.checked = false;
+    await chrome.storage.local.set({ autoDownload: false });
+  }
+});
 chrome.storage.onChanged.addListener((changes) => {
+  if (changes.autoDownload) $('auto').checked = !!changes.autoDownload.newValue;
   if (changes.syncStatus || changes.tasks) renderSync();
 });
 

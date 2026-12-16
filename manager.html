@@ -27,9 +27,11 @@
     <h2>2. Google カレンダー同期</h2>
     <p class="hint">
       「TACT 課題」カレンダーに未提出の課題・小テストの締切を登録し、提出済みのものは削除します。
-      6時間ごと・Chrome起動時・TACTを開いたときに自動で同期します。
-      小テストは提出状況を取得できないため、受験したら「完了」にチェックしてください。
+      1時間ごと・Chrome起動時・TACTを開いたとき・課題を提出したときに自動で同期します。
+      小テストは、受験後にTACTの「テスト・クイズ」の一覧画面を開くと提出済みになります。反映されないときは「完了」にチェックしてください。
     </p>
+    <label class="inline"><input type="checkbox" id="autoRelogin"> TACTのログインが切れたら自動で入り直す(できないときは通知)</label>
+    <br>
     <button id="syncBtn" class="primary">今すぐ同期</button>
     <span id="syncStatus" class="status"></span>
     <table id="tasks">
@@ -39,18 +41,23 @@
   </section>
 
   <section>
-    <h2>3. 授業資料のダウンロード</h2>
+    <h2 id="download">3. 授業資料のダウンロード</h2>
     <p class="hint">
-      保存先フォルダ(例: Google ドライブ内の <code>課題</code> フォルダ)の下に講義名のフォルダを作り、リソースを階層ごと保存します。
-      既にあるファイルはダウンロードしません。
+      保存先フォルダ(例: <code>G:\マイドライブ\課題</code>)の下に講義名のフォルダを作り、リソースを階層ごと保存します。
+      課題の添付ファイルは <code>課題\課題名</code> の中に入ります。
+      既にあるファイルはダウンロードしません。TACT側で差し替えられたファイルは <code>_更新日付</code> を付けた別名で保存します。
     </p>
     <div class="row">
       <button id="pickBtn">保存先フォルダを選択</button>
+      <button id="allowBtn" class="primary" hidden>フォルダの使用を許可</button>
       <span id="rootName" class="status">未選択</span>
     </div>
     <div class="row">
       <button id="dryBtn">確認だけ(不足ファイルを一覧表示)</button>
       <button id="dlBtn" class="primary">不足している資料をダウンロード</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="auto"> 新しい資料を自動で保存する(約1時間ごと)</label>
     </div>
     <pre id="log" class="log"></pre>
   </section>

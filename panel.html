@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>TACT Helper</title>
+<link rel="stylesheet" href="manager.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header>
+  <h1>TACT Helper</h1>
+  <div>
+    <button id="settingsBtn">設定</button>
+    <button id="closeBtn" aria-label="閉じる">×</button>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>授業資料のダウンロード</h2>
+    <label class="scope"><input type="radio" name="scope" id="scopeThis" value="this"> <span id="thisSite">この講義</span></label>
+    <label class="scope"><input type="radio" name="scope" id="scopeAll" value="all"> <span id="allSites">対象の講義すべて</span></label>
+    <label class="scope"><input type="checkbox" id="auto"> 新しい資料を自動で保存する</label>
+    <div class="row">
+      <button id="dryBtn">確認だけ</button>
+      <button id="dlBtn" class="primary">不足分をダウンロード</button>
+    </div>
+    <div id="need" class="need" hidden>
+      <p id="needText"></p>
+      <button id="needBtn">設定画面を開く</button>
+    </div>
+    <pre id="log" class="log"></pre>
+  </section>
+</main>
+<script type="module" src="panel.js"></script>
+</body>
+</html>

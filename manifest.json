@@ -1,9 +1,15 @@
 {
   "manifest_version": 3,
   "name": "TACT Helper",
-  "version": "1.0.0",
-  "description": "TACTの課題締切をGoogleカレンダーへ自動同期し、授業資料を階層ごと差分ダウンロードします。",
-  "permissions": ["identity", "storage", "alarms"],
+  "version": "1.4.2",
+  "description": "TACTの課題締切をGoogleカレンダーへ自動同期し、授業資料の差分ダウンロードと時間割表示を追加します。",
+  "permissions": [
+    "identity",
+    "storage",
+    "alarms",
+    "notifications",
+    "offscreen"
+  ],
   "host_permissions": [
     "https://tact.ac.thers.ac.jp/*",
     "https://www.googleapis.com/*"
@@ -18,13 +24,43 @@
   "options_page": "manager.html",
   "content_scripts": [
     {
-      "matches": ["https://tact.ac.thers.ac.jp/*"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
+      "matches": [
+        "https://tact.ac.thers.ac.jp/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "https://tact.ac.thers.ac.jp/portal*"
+      ],
+      "js": [
+        "timetable.js"
+      ],
+      "run_at": "document_end"
     }
   ],
   "oauth2": {
     "client_id": "YOUR_CLIENT_ID.apps.googleusercontent.com",
-    "scopes": ["https://www.googleapis.com/auth/calendar"]
-  }
+    "scopes": [
+      "https://www.googleapis.com/auth/calendar"
+    ]
+  },
+  "minimum_chrome_version": "120",
+  "icons": {
+    "128": "icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "panel.html"
+      ],
+      "matches": [
+        "https://tact.ac.thers.ac.jp/*"
+      ]
+    }
+  ]
 }
