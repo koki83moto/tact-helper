@@ -1,6 +1,6 @@
 // 画面に表示されないページ。資料のダウンロードと新着確認を行う。
 // (TACT 上のパネルはページ移動のたびに作り直されるため、ここで動かして中断を防ぐ)
-import { TactAuthError } from './lib/tact.js';
+import { TactAuthError, logFailure } from './lib/tact.js';
 import { loadRoot, downloadResources, downloadSummary, hasKnownFiles } from './lib/download.js';
 
 const MAX_LINES = 500;
@@ -13,7 +13,7 @@ function enqueue(fn) {
   waiting++;
   chain = chain
     .then(fn)
-    .catch((e) => console.warn(e))
+    .catch((e) => logFailure('TACT file check failed:', e))
     .then(() => {
       waiting--;
       if (!waiting) return send({ type: 'offscreenIdle' });

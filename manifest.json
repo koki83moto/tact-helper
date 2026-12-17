@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TACT Helper",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "TACTの課題締切をGoogleカレンダーへ自動同期し、授業資料の差分ダウンロードと時間割表示を追加します。",
   "permissions": [
     "identity",

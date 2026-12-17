@@ -1,5 +1,5 @@
 import { runSync } from './lib/sync.js';
-import { quizTitleKey, getSites } from './lib/tact.js';
+import { quizTitleKey, getSites, logFailure } from './lib/tact.js';
 import { listenNotificationClick } from './lib/relogin.js';
 import { startDownload, updateDownload, closeIfIdle, checkFiles, applyResult, listenFilesNotification } from './lib/files.js';
 
@@ -22,10 +22,10 @@ async function quietSync(opts) {
   try {
     await runSync(opts);
   } catch (e) {
-    console.warn('TACT sync failed:', e.message);
+    logFailure('TACT sync failed:', e);
   }
   // カレンダー側だけの失敗もあるので、同期の成否に関係なく確認する
-  await checkFiles().catch((e) => console.warn('TACT file check failed:', e.message));
+  await checkFiles().catch((e) => logFailure('TACT file check failed:', e));
 }
 
 async function saveQuizList(siteId, titles) {
